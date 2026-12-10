@@ -14,3 +14,7 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: update
+
+omniroute:
+  base-url: ${OMNIROUTE_BASE_URL}
+  management-token: ${OMNIROUTE_MANAGEMENT_TOKEN}

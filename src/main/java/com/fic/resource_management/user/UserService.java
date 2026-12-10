@@ -2,6 +2,7 @@ package com.fic.resource_management.user;
 
 import com.fic.resource_management.department.DepartmentRepository;
 import com.fic.resource_management.department.model.Department;
+import com.fic.resource_management.omniroute.OmniRouteKeyRepository;
 import com.fic.resource_management.project.ProjectRepository;
 import com.fic.resource_management.project.mapper.ProjectMapper;
 import com.fic.resource_management.project.model.ProjectResponse;
@@ -32,6 +33,7 @@ public class UserService {
     private final DepartmentRepository departmentRepository;
     private final ProjectRepository projectRepository;
     private final ProjectMapper projectMapper;
+    private final OmniRouteKeyRepository omniRouteKeyRepository;
 
     public List<UserResponse> findAll(Long departmentId, int page, int size) {
         PageRequest pageable = PageRequest.of(page, size, Sort.by("id"));
@@ -87,6 +89,11 @@ public class UserService {
     @Transactional
     public void delete(long id) {
         User user = findEntity(id);
+
+        if (omniRouteKeyRepository.existsByUser_Id(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "User still has OmniRoute key records.");
+        }
 
         // Remove join-table entries before deleting the user; projects remain intact.
         projectRepository.findByMembers_Id(id)
