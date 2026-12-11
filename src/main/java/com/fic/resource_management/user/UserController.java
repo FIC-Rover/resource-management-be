@@ -5,15 +5,10 @@ import com.fic.resource_management.user.model.UserCreateRequest;
 import com.fic.resource_management.user.model.UserResponse;
 import com.fic.resource_management.user.model.UserUpdateRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URI;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -24,11 +19,7 @@ public class UserController {
     private final UserService service;
 
     @GetMapping
-    public List<UserResponse> list(
-            @RequestParam(required = false) @Positive Long departmentId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
-    ) {
+    public List<UserResponse> list(@RequestParam(required = false) @Positive Long departmentId, @RequestParam int page, @RequestParam int size) {
         return service.findAll(departmentId, page, size);
     }
 
@@ -38,33 +29,22 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<UserResponse> create(@Valid @RequestBody UserCreateRequest request) {
-        UserResponse response = service.create(request);
-
-        return ResponseEntity.created(URI.create("/api/users/" + response.getId()))
-                .body(response);
+    public UserResponse create(@Valid @RequestBody UserCreateRequest request) {
+        return service.create(request);
     }
 
     @PutMapping("/{id}")
-    public UserResponse update(
-            @PathVariable long id,
-            @Valid @RequestBody UserUpdateRequest request
-    ) {
+    public UserResponse update(@PathVariable long id, @Valid @RequestBody UserUpdateRequest request) {
         return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable long id) {
         service.delete(id);
     }
 
     @GetMapping("/{id}/projects")
-    public List<ProjectResponse> projects(
-            @PathVariable long id,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
-    ) {
+    public List<ProjectResponse> projects(@PathVariable long id, @RequestParam int page, @RequestParam int size) {
         return service.findProjects(id, page, size);
     }
 }

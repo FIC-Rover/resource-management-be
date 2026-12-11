@@ -1,7 +1,6 @@
 package com.fic.resource_management.project.model;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import lombok.*;
 
 @Getter
@@ -12,6 +11,5 @@ import lombok.*;
 public class ProjectRequest {
 
     @NotBlank
-    @Size(max = 100)
     private String name;
 }

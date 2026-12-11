@@ -1,5 +1,6 @@
 package com.fic.resource_management.department;
 
+import com.fic.resource_management.common.exception.AppException;
 import com.fic.resource_management.department.mapper.DepartmentMapper;
 import com.fic.resource_management.department.model.Department;
 import com.fic.resource_management.department.model.DepartmentRequest;
@@ -8,10 +9,8 @@ import com.fic.resource_management.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -31,7 +30,8 @@ public class DepartmentService {
     }
 
     public DepartmentResponse get(long id) {
-        return mapper.toResponse(findEntity(id));
+        Department department = repository.findById(id).orElseThrow(() -> AppException.notFound("Department not found."));
+        return mapper.toResponse(department);
     }
 
     @Transactional
@@ -39,7 +39,7 @@ public class DepartmentService {
         String name = request.getName().strip();
 
         if (repository.existsByNameIgnoreCase(name)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Department name already exists.");
+            throw AppException.conflict("Department name already exists.");
         }
 
         Department department = repository.save(Department.builder().name(name).build());
@@ -48,11 +48,11 @@ public class DepartmentService {
 
     @Transactional
     public DepartmentResponse update(long id, DepartmentRequest request) {
-        Department department = findEntity(id);
+        Department department = repository.findById(id).orElseThrow(() -> AppException.notFound("Department not found."));
         String name = request.getName().strip();
 
         if (repository.existsByNameIgnoreCaseAndIdNot(name, id)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Department name already exists.");
+            throw AppException.conflict("Department name already exists.");
         }
 
         department.setName(name);
@@ -61,17 +61,12 @@ public class DepartmentService {
 
     @Transactional
     public void delete(long id) {
-        Department department = findEntity(id);
+        Department department = repository.findById(id).orElseThrow(() -> AppException.notFound("Department not found."));
 
-        if (userRepository.existsByDepartment_Id(id)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Department still has users.");
+        if (userRepository.existsByDepartmentId(id)) {
+            throw AppException.conflict("Department still has users.");
         }
 
         repository.delete(department);
-    }
-
-    private Department findEntity(long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Department not found."));
     }
 }

@@ -1,7 +1,9 @@
 package com.fic.resource_management.user.model;
 
-import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.*;
 
 @Getter
@@ -12,16 +14,13 @@ import lombok.*;
 public class UserCreateRequest {
 
     @NotBlank
-    @Size(max = 150)
     private String fullName;
 
     @NotBlank
     @Email
-    @Size(max = 254)
     private String email;
 
     @NotNull
     @Positive
-    @Schema(description = "Permanent department, assigned only at creation")
     private Long departmentId;
 }

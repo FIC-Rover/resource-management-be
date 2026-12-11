@@ -12,9 +12,14 @@ import lombok.Setter;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class OmniRouteModelResponse {
+
     private String provider;
+
     private String model;
+
     private String name;
+
     private String fullModel;
+
     private boolean available;
 }

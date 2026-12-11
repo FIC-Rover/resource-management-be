@@ -13,7 +13,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
 
-    Page<Project> findByMembers_Id(Long userId, Pageable pageable);
+    Page<Project> findByMembersId(Long userId, Pageable pageable);
 
-    List<Project> findByMembers_Id(Long userId);
+    List<Project> findByMembersId(Long userId);
 }

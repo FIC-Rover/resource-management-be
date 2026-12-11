@@ -1,5 +1,6 @@
 package com.fic.resource_management.project;
 
+import com.fic.resource_management.common.exception.AppException;
 import com.fic.resource_management.project.mapper.ProjectMapper;
 import com.fic.resource_management.project.model.Project;
 import com.fic.resource_management.project.model.ProjectRequest;
@@ -11,10 +12,8 @@ import com.fic.resource_management.user.model.UserResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -35,7 +34,8 @@ public class ProjectService {
     }
 
     public ProjectResponse get(long id) {
-        return mapper.toResponse(findEntity(id));
+        Project project = repository.findById(id).orElseThrow(() -> AppException.notFound("Project not found."));
+        return mapper.toResponse(project);
     }
 
     @Transactional
@@ -43,7 +43,7 @@ public class ProjectService {
         String name = request.getName().strip();
 
         if (repository.existsByNameIgnoreCase(name)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Project name already exists.");
+            throw AppException.conflict("Project name already exists.");
         }
 
         Project project = repository.save(Project.builder().name(name).build());
@@ -52,11 +52,11 @@ public class ProjectService {
 
     @Transactional
     public ProjectResponse update(long id, ProjectRequest request) {
-        Project project = findEntity(id);
+        Project project = repository.findById(id).orElseThrow(() -> AppException.notFound("Project not found."));
         String name = request.getName().strip();
 
         if (repository.existsByNameIgnoreCaseAndIdNot(name, id)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Project name already exists.");
+            throw AppException.conflict("Project name already exists.");
         }
 
         project.setName(name);
@@ -65,11 +65,12 @@ public class ProjectService {
 
     @Transactional
     public void delete(long id) {
-        repository.delete(findEntity(id));
+        Project project = repository.findById(id).orElseThrow(() -> AppException.notFound("Project not found."));
+        repository.delete(project);
     }
 
     public List<UserResponse> findMembers(long id, int page, int size) {
-        findEntity(id);
+        repository.findById(id).orElseThrow(() -> AppException.notFound("Project not found."));
 
         return userRepository.findByProjectId(id, PageRequest.of(page, size))
                 .map(userMapper::toResponse)
@@ -78,23 +79,15 @@ public class ProjectService {
 
     @Transactional
     public void addMember(long id, long userId) {
-        Project project = findEntity(id);
-        project.getMembers().add(findUser(userId));
+        Project project = repository.findById(id).orElseThrow(() -> AppException.notFound("Project not found."));
+        User user = userRepository.findById(userId).orElseThrow(() -> AppException.notFound("User not found."));
+        project.getMembers().add(user);
     }
 
     @Transactional
     public void removeMember(long id, long userId) {
-        Project project = findEntity(id);
-        project.getMembers().remove(findUser(userId));
-    }
-
-    private Project findEntity(long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found."));
-    }
-
-    private User findUser(long id) {
-        return userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+        Project project = repository.findById(id).orElseThrow(() -> AppException.notFound("Project not found."));
+        User user = userRepository.findById(userId).orElseThrow(() -> AppException.notFound("User not found."));
+        project.getMembers().remove(user);
     }
 }

@@ -9,9 +9,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    boolean existsByDepartment_Id(Long departmentId);
+    boolean existsByDepartmentId(Long departmentId);
 
-    Page<User> findByDepartment_Id(Long departmentId, Pageable pageable);
+    Page<User> findByDepartmentId(Long departmentId, Pageable pageable);
 
     @Query("SELECT u FROM Project p JOIN p.members u WHERE p.id = :projectId ORDER BY u.id")
     Page<User> findByProjectId(@Param("projectId") Long projectId, Pageable pageable);

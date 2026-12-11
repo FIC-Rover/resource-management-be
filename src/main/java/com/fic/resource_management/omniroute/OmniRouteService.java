@@ -1,5 +1,6 @@
 package com.fic.resource_management.omniroute;
 
+import com.fic.resource_management.common.exception.AppException;
 import com.fic.resource_management.omniroute.mapper.OmniRouteKeyMapper;
 import com.fic.resource_management.omniroute.model.OmniRouteKey;
 import com.fic.resource_management.omniroute.model.OmniRouteKeyCreateRequest;
@@ -10,10 +11,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -37,9 +36,11 @@ public class OmniRouteService {
     @Transactional
     public OmniRouteKeyResponse createKey(long userId, OmniRouteKeyCreateRequest request) {
         var user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(() -> AppException.notFound("User not found."));
+
         Instant expiresAt = request.getExpiresAt() != null
                 ? request.getExpiresAt() : Instant.now().plus(24, ChronoUnit.HOURS);
+
         String name = request.getName().strip();
         List<String> models = request.getAllowedModels().stream().map(String::strip).distinct().toList();
         var remote = client.createKey("user-" + userId + ": " + name, models, expiresAt);
@@ -66,16 +67,18 @@ public class OmniRouteService {
 
     public List<OmniRouteKeyResponse> listKeys(long userId, int page, int size) {
         if (!userRepository.existsById(userId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found.");
+            throw AppException.notFound("User not found.");
         }
-        return repository.findByUser_Id(userId, PageRequest.of(page, size, Sort.by("id")))
+
+        return repository.findByUserId(userId, PageRequest.of(page, size, Sort.by("id")))
                 .map(mapper::toResponse).getContent();
     }
 
     @Transactional
     public void deleteKey(long userId, long keyId) {
-        OmniRouteKey key = repository.findByIdAndUser_Id(keyId, userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Key not found for this user."));
+        OmniRouteKey key = repository.findByIdAndUserId(keyId, userId)
+                .orElseThrow(() -> AppException.notFound("Key not found for this user."));
+
         client.deleteKey(key.getRemoteKeyId());
         repository.delete(key);
     }

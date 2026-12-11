@@ -12,12 +12,19 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OmniRouteKeyResponse {
+
     private Long id;
+
     private Long userId;
+
     private String remoteKeyId;
+
     private String name;
+
     private List<String> allowedModels;
+
     private boolean active;
+
     private Instant expiresAt;
 
     // Only populated by create; the secret is never stored in our database.

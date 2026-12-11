@@ -21,18 +21,17 @@ public class OmniRouteKey {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false, updatable = false)
+    @JoinColumn(nullable = false, updatable = false)
     private User user;
 
-    @Column(name = "remote_key_id", nullable = false, unique = true, length = 100)
+    @Column(nullable = false, unique = true)
     private String remoteKeyId;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false)
     private String name;
 
     @ElementCollection
-    @CollectionTable(name = "omniroute_key_models", joinColumns = @JoinColumn(name = "key_id"))
-    @Column(name = "model", nullable = false, length = 200)
+    @Column(nullable = false)
     private List<String> allowedModels;
 
     @Column(nullable = false)
