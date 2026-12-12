@@ -53,6 +53,13 @@ public class OmniRouteClient {
                 .toBodilessEntity();
     }
 
+    public void updateKey(String keyId, String name, List<String> allowedModels, Instant expiresAt) {
+        client.patch().uri("/api/keys/{id}", keyId).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("name", name, "modelAccessMode", "restricted", "allowedModels", allowedModels,
+                        "expiresAt", expiresAt))
+                .retrieve().toBodilessEntity();
+    }
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record ModelList(List<OmniRouteModelResponse> models) {
     }

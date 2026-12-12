@@ -13,7 +13,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class OmniRouteKeyCreateRequest {
+public class OmniRouteKeyRequest {
 
     @NotBlank
     private String name;

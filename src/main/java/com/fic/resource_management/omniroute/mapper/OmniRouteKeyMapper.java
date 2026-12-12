@@ -7,7 +7,6 @@ import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface OmniRouteKeyMapper {
-    @Mapping(target = "userId", source = "user.id")
     @Mapping(target = "apiKey", ignore = true)
     OmniRouteKeyResponse toResponse(OmniRouteKey key);
 }

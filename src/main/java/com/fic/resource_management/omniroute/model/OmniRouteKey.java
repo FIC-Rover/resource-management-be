@@ -1,6 +1,5 @@
 package com.fic.resource_management.omniroute.model;
 
-import com.fic.resource_management.user.model.User;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -13,16 +12,18 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "omniroute_keys")
+@Table(name = "omniroute_keys", indexes = @Index(name = "idx_omniroute_keys_owner_sub", columnList = "owner_sub"))
 public class OmniRouteKey {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(nullable = false, updatable = false)
-    private User user;
+    @Column(nullable = false, updatable = false)
+    private String ownerSub;
+
+    @Column(nullable = false)
+    private String ownerName;
 
     @Column(nullable = false, unique = true)
     private String remoteKeyId;

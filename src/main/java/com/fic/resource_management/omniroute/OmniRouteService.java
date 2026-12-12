@@ -3,10 +3,9 @@ package com.fic.resource_management.omniroute;
 import com.fic.resource_management.common.exception.AppException;
 import com.fic.resource_management.omniroute.mapper.OmniRouteKeyMapper;
 import com.fic.resource_management.omniroute.model.OmniRouteKey;
-import com.fic.resource_management.omniroute.model.OmniRouteKeyCreateRequest;
+import com.fic.resource_management.omniroute.model.OmniRouteKeyRequest;
 import com.fic.resource_management.omniroute.model.OmniRouteKeyResponse;
 import com.fic.resource_management.omniroute.model.OmniRouteModelResponse;
-import com.fic.resource_management.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -26,7 +25,6 @@ public class OmniRouteService {
 
     private final OmniRouteKeyRepository repository;
     private final OmniRouteKeyMapper mapper;
-    private final UserRepository userRepository;
     private final OmniRouteClient client;
 
     public List<OmniRouteModelResponse> listModels() {
@@ -34,21 +32,18 @@ public class OmniRouteService {
     }
 
     @Transactional
-    public OmniRouteKeyResponse createKey(long userId, OmniRouteKeyCreateRequest request) {
-        var user = userRepository.findById(userId)
-                .orElseThrow(() -> AppException.notFound("User not found."));
-
+    public OmniRouteKeyResponse createKey(String ownerSub, String ownerName, OmniRouteKeyRequest request) {
         Instant expiresAt = request.getExpiresAt() != null
                 ? request.getExpiresAt() : Instant.now().plus(24, ChronoUnit.HOURS);
 
         String name = request.getName().strip();
         List<String> models = request.getAllowedModels().stream().map(String::strip).distinct().toList();
-        var remote = client.createKey("user-" + userId + ": " + name, models, expiresAt);
+        var remote = client.createKey(ownerSub + ": " + name, models, expiresAt);
 
         OmniRouteKey saved;
         try {
             saved = repository.saveAndFlush(OmniRouteKey.builder()
-                    .user(user).remoteKeyId(remote.id()).name(name)
+                    .ownerSub(ownerSub).ownerName(ownerName).remoteKeyId(remote.id()).name(name)
                     .allowedModels(models).active(true).expiresAt(expiresAt).build());
         } catch (RuntimeException exception) {
             // Delete the remote key if saving its local metadata fails.
@@ -65,19 +60,43 @@ public class OmniRouteService {
         return response;
     }
 
-    public List<OmniRouteKeyResponse> listKeys(long userId, int page, int size) {
-        if (!userRepository.existsById(userId)) {
-            throw AppException.notFound("User not found.");
-        }
+    public List<OmniRouteKeyResponse> listKeys(String ownerSub, int page, int size) {
+        return repository.findByOwnerSub(ownerSub, PageRequest.of(page, size, Sort.by("id")))
+                .map(mapper::toResponse).getContent();
+    }
 
-        return repository.findByUserId(userId, PageRequest.of(page, size, Sort.by("id")))
+    public List<OmniRouteKeyResponse> listAllKeys(int page, int size) {
+        return repository.findAll(PageRequest.of(page, size, Sort.by("id")))
                 .map(mapper::toResponse).getContent();
     }
 
     @Transactional
-    public void deleteKey(long userId, long keyId) {
-        OmniRouteKey key = repository.findByIdAndUserId(keyId, userId)
-                .orElseThrow(() -> AppException.notFound("Key not found for this user."));
+    public OmniRouteKeyResponse updateKey(String ownerSub, long keyId, OmniRouteKeyRequest request) {
+        OmniRouteKey key = repository.findByIdAndOwnerSub(keyId, ownerSub)
+                .orElseThrow(() -> AppException.notFound("Key not found."));
+        String name = request.getName().strip();
+        List<String> models = request.getAllowedModels().stream().map(String::strip).distinct().toList();
+        Instant expiresAt = request.getExpiresAt() != null ? request.getExpiresAt() : key.getExpiresAt();
+
+        client.updateKey(key.getRemoteKeyId(), ownerSub + ": " + name, models, expiresAt);
+        key.setName(name);
+        key.setAllowedModels(models);
+        key.setExpiresAt(expiresAt);
+        return mapper.toResponse(repository.saveAndFlush(key));
+    }
+
+    @Transactional
+    public void deleteAnyKey(long keyId) {
+        OmniRouteKey key = repository.findById(keyId)
+                .orElseThrow(() -> AppException.notFound("Key not found."));
+        client.deleteKey(key.getRemoteKeyId());
+        repository.delete(key);
+    }
+
+    @Transactional
+    public void deleteKey(String ownerSub, long keyId) {
+        OmniRouteKey key = repository.findByIdAndOwnerSub(keyId, ownerSub)
+                .orElseThrow(() -> AppException.notFound("Key not found."));
 
         client.deleteKey(key.getRemoteKeyId());
         repository.delete(key);

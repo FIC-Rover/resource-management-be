@@ -9,9 +9,7 @@ import java.util.Optional;
 
 public interface OmniRouteKeyRepository extends JpaRepository<OmniRouteKey, Long> {
 
-    Page<OmniRouteKey> findByUserId(Long userId, Pageable pageable);
+    Page<OmniRouteKey> findByOwnerSub(String ownerSub, Pageable pageable);
 
-    Optional<OmniRouteKey> findByIdAndUserId(Long id, Long userId);
-
-    boolean existsByUserId(Long userId);
+    Optional<OmniRouteKey> findByIdAndOwnerSub(Long id, String ownerSub);
 }

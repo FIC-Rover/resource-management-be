@@ -35,7 +35,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
-                        .requestMatchers("/api/omniroute/**").hasRole("admin")
+                        .requestMatchers(HttpMethod.GET, "/api/omniroute/models").hasAnyRole("viewer", "admin")
+                        .requestMatchers(HttpMethod.GET, "/api/omniroute/me/keys").hasRole("viewer")
+                        .requestMatchers(HttpMethod.POST, "/api/omniroute/me/keys").hasRole("viewer")
+                        .requestMatchers(HttpMethod.PUT, "/api/omniroute/me/keys/*").hasRole("viewer")
+                        .requestMatchers(HttpMethod.DELETE, "/api/omniroute/me/keys/*").hasRole("viewer")
+                        .requestMatchers(HttpMethod.GET, "/api/omniroute/keys").hasRole("admin")
+                        .requestMatchers(HttpMethod.DELETE, "/api/omniroute/keys/*").hasRole("admin")
                         .requestMatchers(HttpMethod.GET, "/api/users", "/api/users/**", "/api/departments", "/api/departments/**", "/api/projects", "/api/projects/**").hasAnyRole("viewer", "admin")
                         .requestMatchers(HttpMethod.POST, "/api/users", "/api/departments", "/api/projects").hasRole("admin")
                         .requestMatchers(HttpMethod.PUT, "/api/users/*", "/api/departments/*", "/api/projects/*", "/api/projects/*/users/*").hasRole("admin")

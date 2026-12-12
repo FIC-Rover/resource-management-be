@@ -15,9 +15,9 @@ public class OmniRouteKeyResponse {
 
     private Long id;
 
-    private Long userId;
+    private String ownerSub;
 
-    private String remoteKeyId;
+    private String ownerName;
 
     private String name;
 
