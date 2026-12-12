@@ -5,6 +5,13 @@ spring:
   config:
     import: file:.env[.properties]
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+          audiences: ${KEYCLOAK_AUDIENCE}
+
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -18,3 +25,7 @@ spring:
 omniroute:
   base-url: ${OMNIROUTE_BASE_URL}
   management-token: ${OMNIROUTE_MANAGEMENT_TOKEN}
+
+app:
+  security:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
