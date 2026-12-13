@@ -34,6 +34,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/workflows/runtime/*").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/api/omniroute/models").hasAnyRole("viewer", "admin")
                         .requestMatchers(HttpMethod.GET, "/api/omniroute/me/keys").hasRole("viewer")
@@ -42,6 +43,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/omniroute/me/keys/*").hasRole("viewer")
                         .requestMatchers(HttpMethod.GET, "/api/omniroute/keys").hasRole("admin")
                         .requestMatchers(HttpMethod.DELETE, "/api/omniroute/keys/*").hasRole("admin")
+                        .requestMatchers(HttpMethod.POST, "/api/workflows/chat").hasAnyRole("viewer", "admin")
                         .requestMatchers(HttpMethod.GET, "/api/integrations/me/connections").hasAnyRole("viewer", "admin")
                         .requestMatchers(HttpMethod.POST, "/api/integrations/me/connect-session", "/api/integrations/me/reconnect-session").hasAnyRole("viewer", "admin")
                         .requestMatchers(HttpMethod.DELETE, "/api/integrations/me/connections").hasAnyRole("viewer", "admin")

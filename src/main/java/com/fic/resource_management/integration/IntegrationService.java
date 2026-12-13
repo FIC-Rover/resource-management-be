@@ -35,12 +35,22 @@ public class IntegrationService {
         client.disconnect(request);
     }
 
-    private void requireOwner(String owner, IntegrationConnectionRequest request) {
+    public IntegrationConnectionResponse requireConnection(String owner, IntegrationConnectionRequest request) {
+        var connection = requireOwner(owner, request).toResponse();
+        if (connection.isNeedsReconnect()) {
+            throw AppException.conflict("Reconnect the integration before using this workflow.");
+        }
+        return connection;
+    }
+
+    private NangoClient.Connection requireOwner(String owner, IntegrationConnectionRequest request) {
         for (int page = 0; ; page++) {
             var connections = client.listConnections(owner, request.getConnectionId(), page, LOOKUP_SIZE);
-            if (connections.stream().anyMatch(connection -> request.getIntegrationId().equals(connection.integrationId())
-                    && request.getConnectionId().equals(connection.connectionId()))) {
-                return;
+            for (var connection : connections) {
+                if (request.getIntegrationId().equals(connection.integrationId())
+                        && request.getConnectionId().equals(connection.connectionId())) {
+                    return connection;
+                }
             }
 
             if (connections.size() < LOOKUP_SIZE) {
