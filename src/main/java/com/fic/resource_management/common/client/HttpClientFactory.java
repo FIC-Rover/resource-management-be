@@ -15,10 +15,6 @@ public final class HttpClientFactory {
     }
 
     public static RestClient.Builder builder(String baseUrl) {
-        return builder(baseUrl, Duration.ofSeconds(15));
-    }
-
-    public static RestClient.Builder builder(String baseUrl, Duration readTimeout) {
         URI uri = URI.create(baseUrl);
 
         if (uri.getHost() == null || !("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))) {
@@ -28,7 +24,7 @@ public final class HttpClientFactory {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(5)).build());
-        factory.setReadTimeout(readTimeout);
+        factory.setReadTimeout(Duration.ofSeconds(15));
         return RestClient.builder().baseUrl(baseUrl).requestFactory(factory)
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
     }

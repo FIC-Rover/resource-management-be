@@ -8,7 +8,6 @@ import com.fic.resource_management.integration.model.IntegrationConnectionReques
 import com.fic.resource_management.integration.model.IntegrationConnectionResponse;
 import com.fic.resource_management.integration.model.IntegrationSessionResponse;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -19,7 +18,6 @@ import org.springframework.web.util.UriUtils;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -90,62 +88,11 @@ public class NangoClient {
         return new IntegrationSessionResponse(result.data().token(), connectUrl);
     }
 
-    public String proxyBasePath(String provider) {
-        var response = client().get().uri("/providers/{provider}", provider)
-                .retrieve().body(ProviderResponse.class);
-        if (response == null || response.data() == null || response.data().proxy() == null
-                || response.data().proxy().baseUrl() == null) {
-            throw AppException.badGateway("Nango provider has no configured proxy.");
-        }
-        String base = response.data().proxy().baseUrl().split("\\s*\\|\\|\\s*", 2)[0];
-        if (!base.startsWith("https://") && !base.startsWith("http://")) {
-            throw AppException.badGateway("Nango provider has an unsupported proxy base URL.");
-        }
-        int start = base.indexOf('/', base.indexOf("://") + 3);
-        return start < 0 ? "" : base.substring(start).replaceFirst("/+$", "");
-    }
-
-    public Object proxy(IntegrationConnectionResponse connection, HttpMethod method, String path,
-                        Map<String, String> pathParams, Map<String, Object> query, Object body) {
-        var request = client().method(method).uri(builder -> {
-                    var values = new LinkedHashMap<String, Object>(pathParams);
-                    builder.path("/proxy" + path);
-                    for (var entry : query.entrySet()) {
-                        var value = entry.getValue();
-                        var items = value instanceof List<?> list ? list : java.util.Collections.singletonList(value);
-                        for (var item : items) {
-                            if (item == null) continue;
-                            var key = "__query" + values.size();
-                            values.put(key, item);
-                            builder.queryParam(entry.getKey(), "{" + key + "}");
-                        }
-                    }
-                    return builder.build(values);
-                }).header("Provider-Config-Key", connection.getIntegrationId())
-                .header("Connection-Id", connection.getConnectionId());
-        if (body != null && method != HttpMethod.GET) {
-            request.contentType(MediaType.APPLICATION_JSON).body(body);
-        }
-        return request.retrieve().body(Object.class);
-    }
-
     private RestClient client() {
         if (client == null) {
             throw AppException.badGateway("Nango is not configured.");
         }
         return client;
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record ProviderResponse(ProviderData data) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record ProviderData(ProxyConfig proxy) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record ProxyConfig(@JsonProperty("base_url") String baseUrl) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
