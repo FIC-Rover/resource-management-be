@@ -32,7 +32,8 @@ public class OmniRouteKey {
     private String name;
 
     @ElementCollection
-    @Column(nullable = false)
+    @CollectionTable(name = "omni_route_key_allowed_models", joinColumns = @JoinColumn(name = "omni_route_key_id"))
+    @Column(name = "allowed_models", nullable = false)
     private List<String> allowedModels;
 
     @Column(nullable = false)

@@ -3,6 +3,7 @@ package com.fic.resource_management.omniroute;
 import com.fic.resource_management.omniroute.model.OmniRouteKeyRequest;
 import com.fic.resource_management.omniroute.model.OmniRouteKeyResponse;
 import com.fic.resource_management.omniroute.model.OmniRouteModelResponse;
+import com.fic.resource_management.security.WorkspaceIdentity;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,24 +28,24 @@ public class OmniRouteController {
     @PostMapping("/me/keys")
     public OmniRouteKeyResponse createKey(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OmniRouteKeyRequest request, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
-        String ownerSub = jwt.getSubject();
-        String name = jwt.getClaimAsString("name");
+        String ownerSub = WorkspaceIdentity.ownerId(jwt);
+        String name = WorkspaceIdentity.displayName(jwt);
         return service.createKey(ownerSub, name != null && !name.isBlank() ? name : ownerSub, request);
     }
 
     @GetMapping("/me/keys")
     public List<OmniRouteKeyResponse> listKeys(@AuthenticationPrincipal Jwt jwt, @RequestParam int page, @RequestParam int size) {
-        return service.listKeys(jwt.getSubject(), page, size);
+        return service.listKeys(WorkspaceIdentity.ownerId(jwt), page, size);
     }
 
     @PutMapping("/me/keys/{keyId}")
     public OmniRouteKeyResponse updateKey(@AuthenticationPrincipal Jwt jwt, @PathVariable long keyId, @Valid @RequestBody OmniRouteKeyRequest request) {
-        return service.updateKey(jwt.getSubject(), keyId, request);
+        return service.updateKey(WorkspaceIdentity.ownerId(jwt), keyId, request);
     }
 
     @DeleteMapping("/me/keys/{keyId}")
     public void deleteKey(@AuthenticationPrincipal Jwt jwt, @PathVariable long keyId) {
-        service.deleteKey(jwt.getSubject(), keyId);
+        service.deleteKey(WorkspaceIdentity.ownerId(jwt), keyId);
     }
 
     @GetMapping("/keys")

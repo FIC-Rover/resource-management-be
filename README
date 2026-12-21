@@ -1,0 +1,22 @@
+# Resource Management
+
+Dùng Java 21 và Maven. Sao chép `.env.example` thành `.env` nếu chưa có, điền cấu hình dịch vụ rồi chạy `mvn spring-boot:run`. Đặt `SUPABASE_URL` là URL project Supabase, ví dụ `https://<project-ref>.supabase.co`, và `CORS_ALLOWED_ORIGINS` là địa chỉ FE. BE kiểm tra Supabase access token qua JWKS, cấp `viewer` cho tài khoản Google và đọc các quyền cấp riêng từ `app_metadata.resource_management_roles`. [Tài liệu JWT của Supabase](https://supabase.com/docs/guides/auth/jwts)
+
+Các bước cấu hình Google Cloud, Supabase và `.env` của cả hai ứng dụng nằm trong `docs/README-login.md` của repo `fe-resource-management`.
+
+## Liên kết tài khoản cũ
+
+Nếu người dùng đã có khóa OmniRoute hoặc kết nối Nango, xác nhận hai tài khoản thuộc cùng một người trước khi liên kết. Dùng UID từ **Authentication → Users** và ID cũ từ `keycloak.user_entity.id`. Trong **SQL Editor**, đặt ID cũ cho đúng tài khoản Supabase và dùng ID đó cho duy nhất một tài khoản.
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+    || jsonb_build_object('resource_management_owner_id', '<old-user-id>')
+where id = '<supabase-user-uid>'::uuid;
+```
+
+Đăng xuất rồi đăng nhập lại. Sau khi đã đối chiếu các tài khoản cũ và xác nhận dịch vụ Keycloak đã ngừng chạy, kiểm tra quyền và kết nối của từng tài khoản liên kết trước khi gỡ schema `keycloak`.
+
+## Dọn bảng cũ
+
+Trên database nâng cấp từ phiên bản cũ, `sql/cleanup-legacy-tables.sql` chuyển thành viên từ `project_members` sang `projects_members` trước khi bỏ bảng cũ. Nó cũng bỏ `omniroute_key_models` khi bảng này rỗng. Chạy SQL sau khi sao lưu hai bảng cũ, trong lúc có thể khóa bảng ngắn.

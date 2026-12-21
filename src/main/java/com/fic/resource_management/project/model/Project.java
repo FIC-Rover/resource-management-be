@@ -24,7 +24,9 @@ public class Project {
     private String name;
 
     @ManyToMany
-    @JoinTable(joinColumns = @JoinColumn(nullable = false), inverseJoinColumns = @JoinColumn(nullable = false))
+    @JoinTable(name = "projects_members",
+            joinColumns = @JoinColumn(name = "project_id", nullable = false),
+            inverseJoinColumns = @JoinColumn(name = "members_id", nullable = false))
     @Builder.Default
     private Set<User> members = new HashSet<>();
 }
