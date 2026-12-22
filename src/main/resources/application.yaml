@@ -25,15 +25,11 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
 
 omniroute:
   base-url: ${OMNIROUTE_BASE_URL}
   management-token: ${OMNIROUTE_MANAGEMENT_TOKEN}
-
-nango:
-  base-url: ${NANGO_BASE_URL}
-  api-key: ${NANGO_API_KEY}
 
 app:
   security:

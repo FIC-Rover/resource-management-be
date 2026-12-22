@@ -13,10 +13,6 @@ public class AppException extends ResponseStatusException {
         return new AppException(HttpStatus.NOT_FOUND, message);
     }
 
-    public static AppException conflict(String message) {
-        return new AppException(HttpStatus.CONFLICT, message);
-    }
-
     public static AppException badGateway(String message) {
         return new AppException(HttpStatus.BAD_GATEWAY, message);
     }
