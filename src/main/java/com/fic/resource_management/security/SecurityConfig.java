@@ -29,6 +29,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/users", "/api/users/*").authenticated()
                         .requestMatchers("/api/departments", "/api/departments/*").authenticated()
                         .requestMatchers("/api/omniroute/catalog", "/api/omniroute/keys", "/api/omniroute/keys/*").authenticated()
+                        .requestMatchers("/api/nango/connect-sessions", "/api/nango/connections").authenticated()
 
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))

@@ -21,6 +21,7 @@ spring:
         jwt:
           issuer-uri: ${SUPABASE_URL}/auth/v1
           jwk-set-uri: ${SUPABASE_URL}/auth/v1/.well-known/jwks.json
+          jws-algorithms: [ ES256 ]
           audiences: [ authenticated ]
 
 app:
@@ -30,3 +31,7 @@ app:
   omniroute:
     url: ${OMNIROUTE_URL}
     manage-key: ${OMNIROUTE_MANAGE_KEY}
+
+  nango:
+    url: ${NANGO_URL}
+    api-key: ${NANGO_API_KEY}
