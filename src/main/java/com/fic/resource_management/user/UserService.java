@@ -1,5 +1,7 @@
 package com.fic.resource_management.user;
 
+import com.fic.resource_management.department.DepartmentRepository;
+import com.fic.resource_management.department.model.Department;
 import com.fic.resource_management.user.mapper.UserMapper;
 import com.fic.resource_management.user.model.User;
 import com.fic.resource_management.user.model.UserRequest;
@@ -22,6 +24,7 @@ public class UserService {
 
     private final UserRepository repository;
     private final UserMapper mapper;
+    private final DepartmentRepository departmentRepository;
 
     public List<UserResponse> list() {
         return repository.findAll(Sort.by("id")).stream()
@@ -68,7 +71,18 @@ public class UserService {
     private void updateProfile(User user, UserRequest request, String email) {
         user.setFullName(request.getFullName().strip());
         user.setEmail(email);
-        user.setDepartment(request.getDepartment().strip());
+        user.setDepartment(findDepartment(request));
         user.setJobTitle(request.getJobTitle().strip());
+    }
+
+    private Department findDepartment(UserRequest request) {
+        Long id = request.getDepartmentId();
+        String name = request.getDepartment();
+        if (id == null && (name == null || name.isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department is required.");
+        }
+
+        return (id != null ? departmentRepository.findById(id) : departmentRepository.findByName(name.strip()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Department not found."));
     }
 }

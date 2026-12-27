@@ -2,6 +2,7 @@ package com.fic.resource_management.user.model;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
@@ -20,7 +21,9 @@ public class UserRequest {
     @Email
     private String email;
 
-    @NotBlank
+    @Positive
+    private Long departmentId;
+
     private String department;
 
     @NotBlank

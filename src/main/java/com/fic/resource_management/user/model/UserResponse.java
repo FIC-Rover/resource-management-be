@@ -17,6 +17,8 @@ public class UserResponse {
 
     private String email;
 
+    private Long departmentId;
+
     private String department;
 
     private String jobTitle;
