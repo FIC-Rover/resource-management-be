@@ -36,3 +36,6 @@ app:
   nango:
     url: ${NANGO_URL}
     api-key: ${NANGO_API_KEY}
+
+  agent-registry:
+    url: ${AGENT_REGISTRY_URL}
