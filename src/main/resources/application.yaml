@@ -30,6 +30,7 @@ app:
 
   omniroute:
     url: ${OMNIROUTE_URL}
+    public-url: ${OMNIROUTE_PUBLIC_URL}
     manage-key: ${OMNIROUTE_MANAGE_KEY}
 
   nango:

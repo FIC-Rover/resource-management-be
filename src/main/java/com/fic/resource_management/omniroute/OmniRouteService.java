@@ -25,12 +25,12 @@ public class OmniRouteService {
     private final OmniRouteClient client;
     private final OmniRouteKeyMapper mapper;
 
-    @Value("${app.omniroute.url}")
-    private String url;
+    @Value("${app.omniroute.public-url}")
+    private String publicUrl;
 
     public List<OmniRouteModel> catalog(UUID userId) {
         findUser(userId);
-        return listDirectModels("alias");
+        return client.listConnectedModels();
     }
 
     public List<OmniRouteKeyResponse> listKeys(UUID userId) {
@@ -56,15 +56,13 @@ public class OmniRouteService {
             client.revokeKey(key.getId());
             throw ex;
         }
-        return mapper.toIssuedResponse(createdKey, url.replaceFirst("/+$", "") + "/v1");
+        return mapper.toIssuedResponse(createdKey, publicUrl);
     }
 
     public void updateKey(UUID userId, String id, OmniRouteKeyRequest request) {
         OmniRouteKey key = findKey(userId, id);
         validateModels(request.getModelIds());
-        Map<String, Object> policy = policy(request);
-        policy.put("allowAutoCombos", false);
-        client.updateKey(key.getId(), policy);
+        client.updateKey(key.getId(), policy(request));
     }
 
     @Transactional
@@ -75,18 +73,11 @@ public class OmniRouteService {
     }
 
     private void validateModels(Set<String> modelIds) {
-        Set<String> availableModelIds = listDirectModels("dual").stream()
+        Set<String> availableModelIds = client.listConnectedModels().stream()
                 .map(OmniRouteModel::getId).collect(Collectors.toSet());
         if (!availableModelIds.containsAll(modelIds)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown OmniRoute model.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select models available from active OmniRoute providers.");
         }
-    }
-
-    private List<OmniRouteModel> listDirectModels(String prefix) {
-        return client.listModels(prefix).stream()
-                .filter(model -> model.getId() != null && model.getProvider() != null
-                        && !"combo".equals(model.getProvider()) && !model.getId().startsWith("auto/") && !model.getId().contains("*"))
-                .toList();
     }
 
     private Map<String, Object> policy(OmniRouteKeyRequest request) {

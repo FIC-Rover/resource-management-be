@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -17,9 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Supplier;
 
 @Component
@@ -37,16 +36,26 @@ public class OmniRouteClient {
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + manageKey).build();
     }
 
-    List<OmniRouteModel> listModels(String prefix) {
-        return call(() -> client.get().uri("/v1/models?prefix={prefix}", prefix)
-                .retrieve().requiredBody(ModelList.class)).data().stream()
-                .map(model -> new OmniRouteModel(model.id(), model.ownedBy()))
+    List<OmniRouteModel> listConnectedModels() {
+        return call(() -> client.get().uri("/api/providers").retrieve().requiredBody(ProviderList.class))
+                .connections().stream()
+                .filter(connection -> Boolean.TRUE.equals(connection.isActive()))
+                .map(ProviderConnection::provider)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .flatMap(provider -> call(() -> client.get().uri("/api/v1/providers/{provider}/models", provider)
+                        .retrieve().requiredBody(ModelList.class)).data().stream())
+                .filter(model -> StringUtils.hasText(model.id()) && StringUtils.hasText(model.ownedBy())
+                        && !model.id().contains("*"))
+                .distinct()
+                .map(model -> new OmniRouteModel(model.ownedBy() + "/" + model.id(), model.ownedBy()))
                 .toList();
     }
 
     List<OmniRouteKeyResponse> listKeys() {
         return call(() -> client.get().uri("/api/keys").retrieve().requiredBody(KeyList.class)).keys().stream()
-                .map(key -> new OmniRouteKeyResponse(key.id(), key.name(), key.isActive(), key.allowedModels(), key.expiresAt()))
+                .map(key -> new OmniRouteKeyResponse(key.id(), key.name(), key.isActive() && !key.isBanned(),
+                        Objects.requireNonNullElse(key.allowedModels(), List.of()), key.expiresAt()))
                 .toList();
     }
 
@@ -61,7 +70,7 @@ public class OmniRouteClient {
                     || !modelIds.equals(key.allowedModels()) || !List.of().equals(key.allowedCombos())) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "OmniRoute did not apply the key policy.");
             }
-            updateKey(key.id(), Map.of("allowAutoCombos", false));
+            updateKey(key.id(), Map.of());
             return key;
         } catch (ResponseStatusException ex) {
             revokeKey(key.id());
@@ -70,8 +79,11 @@ public class OmniRouteClient {
     }
 
     void updateKey(String id, Map<String, Object> policy) {
+        var settings = new HashMap<>(policy);
+        settings.put("allowAutoCombos", false);
+        settings.put("catalogScope", "models");
         call(() -> client.patch().uri("/api/keys/{id}", id).contentType(MediaType.APPLICATION_JSON)
-                .body(policy).retrieve().toBodilessEntity());
+                .body(settings).retrieve().toBodilessEntity());
     }
 
     void revokeKey(String id) {
@@ -92,12 +104,20 @@ public class OmniRouteClient {
             return request.get();
         } catch (HttpClientErrorException.NotFound ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "OmniRoute resource not found.");
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "OmniRoute rejected the management credential.");
         } catch (RestClientException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "OmniRoute request failed.");
         }
     }
 
     public record CreatedKey(String id, String key, String modelAccessMode, Set<String> allowedModels, List<String> allowedCombos) {
+    }
+
+    private record ProviderList(List<ProviderConnection> connections) {
+    }
+
+    private record ProviderConnection(String provider, Boolean isActive) {
     }
 
     private record ModelList(List<CatalogModel> data) {
@@ -109,6 +129,6 @@ public class OmniRouteClient {
     private record KeyList(List<ListedKey> keys) {
     }
 
-    private record ListedKey(String id, String name, boolean isActive, List<String> allowedModels, Instant expiresAt) {
+    private record ListedKey(String id, String name, boolean isActive, boolean isBanned, List<String> allowedModels, Instant expiresAt) {
     }
 }
