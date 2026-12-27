@@ -12,8 +12,15 @@ spring:
 
   jpa:
     open-in-view: false
+    properties:
+      jakarta.persistence.create-database-schemas: true
     hibernate:
       ddl-auto: ${HIBERNATE_DDL_AUTO}
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 51MB
 
   security:
     oauth2:
