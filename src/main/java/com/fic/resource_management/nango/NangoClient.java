@@ -37,9 +37,8 @@ public class NangoClient {
                 .defaultHeaders(headers -> headers.setBearerAuth(apiKey)).build();
     }
 
-    List<String> listIntegrationIds() {
-        return call(() -> client.get().uri("/integrations").retrieve().requiredBody(Integrations.class))
-                .data().stream().map(Integration::uniqueKey).toList();
+    List<Integration> listIntegrations() {
+        return call(() -> client.get().uri("/integrations").retrieve().requiredBody(Integrations.class)).data();
     }
 
     ConnectSession createConnectSession(String userId, List<String> integrationIds) {
@@ -81,7 +80,13 @@ public class NangoClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private record Integration(@JsonProperty("unique_key") String uniqueKey) {
+    public record Integration(@JsonProperty("unique_key") String uniqueKey,
+                              @JsonProperty("display_name") String displayName, String provider,
+                              @JsonProperty("missing_fields") List<String> missingFields) {
+
+        boolean needsSetup() {
+            return missingFields != null && !missingFields.isEmpty();
+        }
     }
 
     private record ConnectSessionEnvelope(ConnectSession data) {
@@ -95,7 +100,7 @@ public class NangoClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Connection(@JsonProperty("connection_id") String connectionId, @JsonProperty("provider_config_key") String providerConfigKey,
-                             String provider) {
+    public record Connection(@JsonProperty("connection_id") String connectionId, @JsonProperty("provider_config_key") String providerConfigKey, String provider,
+                             @JsonProperty("created") Instant createdAt) {
     }
 }
