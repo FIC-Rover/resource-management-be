@@ -46,3 +46,7 @@ app:
 
   agent-registry:
     url: ${AGENT_REGISTRY_URL}
+
+  weknora:
+    url: ${WEKNORA_URL}
+    api-key: ${WEKNORA_API_KEY}

@@ -1,5 +1,6 @@
 package com.fic.resource_management.security;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,6 +25,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
                         .requestMatchers("/api/users", "/api/users/*").authenticated()
@@ -32,6 +34,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/nango/integrations", "/api/nango/connect-sessions", "/api/nango/connections").authenticated()
                         .requestMatchers("/api/agent-registry/*", "/api/agent-registry/*/*/*").authenticated()
                         .requestMatchers("/api/drive/connection", "/api/drive/files", "/api/drive/files/*", "/api/drive/files/*/preview").authenticated()
+                        .requestMatchers("/api/knowledge/files", "/api/knowledge/name").authenticated()
 
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
