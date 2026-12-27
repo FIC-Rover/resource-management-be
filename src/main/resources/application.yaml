@@ -5,18 +5,6 @@ spring:
   config:
     import: file:.env[.properties]
 
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${SUPABASE_URL}/auth/v1
-          jwk-set-uri: ${SUPABASE_URL}/auth/v1/.well-known/jwks.json
-          jws-algorithms:
-            - ES256
-            - RS256
-          audiences:
-            - authenticated
-
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -27,9 +15,13 @@ spring:
     hibernate:
       ddl-auto: validate
 
-omniroute:
-  base-url: ${OMNIROUTE_BASE_URL}
-  management-token: ${OMNIROUTE_MANAGEMENT_TOKEN}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${SUPABASE_URL}/auth/v1
+          jwk-set-uri: ${SUPABASE_URL}/auth/v1/.well-known/jwks.json
+          audiences: [ authenticated ]
 
 app:
   security:
