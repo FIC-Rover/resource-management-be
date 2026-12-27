@@ -58,11 +58,6 @@ public class UserService {
         return mapper.toResponse(user);
     }
 
-    @Transactional
-    public void delete(UUID id) {
-        repository.delete(findUser(id));
-    }
-
     private User findUser(UUID id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
