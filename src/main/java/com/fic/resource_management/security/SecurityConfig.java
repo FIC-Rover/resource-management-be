@@ -34,7 +34,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/nango/integrations", "/api/nango/connect-sessions", "/api/nango/connections").authenticated()
                         .requestMatchers("/api/agent-registry/*", "/api/agent-registry/*/*/*").authenticated()
                         .requestMatchers("/api/drive/connection", "/api/drive/files", "/api/drive/files/*", "/api/drive/files/*/preview").authenticated()
-                        .requestMatchers("/api/knowledge/files", "/api/knowledge/name").authenticated()
+                        .requestMatchers("/api/knowledge/files", "/api/knowledge/name", "/api/knowledge/workspaces", "/api/knowledge/wiki/**").authenticated()
 
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))

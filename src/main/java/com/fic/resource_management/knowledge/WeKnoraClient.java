@@ -14,6 +14,8 @@ import tools.jackson.databind.JsonNode;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -23,13 +25,17 @@ class WeKnoraClient {
     private static final String BASES = "/api/v1/knowledge-bases";
     private static final String BASE = BASES + "/{id}";
     private static final String DOCUMENTS = BASE + "/knowledge";
+    private static final String WIKI = "/api/v1/knowledgebase/{id}/wiki";
 
     private final RestClient client;
     private final String apiKey;
+    private final String wikiModelId;
 
     WeKnoraClient(@Value("${app.weknora.url}") String url,
-                  @Value("${app.weknora.api-key}") String apiKey) {
+                  @Value("${app.weknora.api-key}") String apiKey,
+                  @Value("${app.weknora.wiki-model-id}") String wikiModelId) {
         this.apiKey = apiKey;
+        this.wikiModelId = wikiModelId.strip();
         var httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
         var factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(Duration.ofSeconds(90));
@@ -51,8 +57,9 @@ class WeKnoraClient {
     }
 
     void create(String id, String name) {
-        var body = Map.of("id", id, "name", name, "type", "document",
-                "embedding_model_id", defaultEmbeddingModelId());
+        var body = new HashMap<>(wikiSettings(null));
+        body.putAll(Map.of("id", id, "name", name, "type", "document",
+                "embedding_model_id", defaultModelId("Embedding")));
         JsonNode result = call(() -> client.post().uri(BASES).contentType(MediaType.APPLICATION_JSON)
                 .body(body).retrieve().requiredBody(JsonNode.class));
         if (!id.equals(result.path("data").path("id").asString(""))) {
@@ -65,7 +72,73 @@ class WeKnoraClient {
                 .body(Map.of("name", name)).retrieve().toBodilessEntity());
     }
 
-    private String defaultEmbeddingModelId() {
+    void enableWiki(String id, JsonNode base) {
+        call(() -> client.patch().uri(BASE, id).contentType(MediaType.APPLICATION_JSON)
+                .body(wikiSettings(base)).retrieve().toBodilessEntity());
+    }
+
+    private Map<String, Object> wikiSettings(JsonNode base) {
+        var config = new HashMap<String, Object>();
+        config.put("auto_generate", true);
+        if (base == null || (base.path("wiki_config").path("synthesis_model_id").asString("").isBlank()
+                && base.path("summary_model_id").asString("").isBlank())) {
+            config.put("synthesis_model_id", wikiModelId.isEmpty() ? defaultModelId("KnowledgeQA") : wikiModelId);
+        }
+        return Map.of("indexing_strategy", Map.of("wiki_enabled", true), "wiki_config", config);
+    }
+
+    JsonNode wikiPages(String id, int page, String query, String source) {
+        return get(WIKI + "/pages?status=published&page={page}&page_size=20&query={query}&source_ref={source}",
+                id, page, query, source);
+    }
+
+    JsonNode wikiPage(String id, String slug) {
+        // A Wiki slug may contain multiple path segments and is validated by KnowledgeService.
+        return get(WIKI + "/pages/" + slug, id);
+    }
+
+    JsonNode wikiStats(String id) {
+        return get(WIKI + "/stats", id);
+    }
+
+    JsonNode wikiDocuments(String id, int page) {
+        return get(WIKI + "/documents?page={page}&page_size=20", id, page);
+    }
+
+    JsonNode retryWiki(String id, String document) {
+        return post(WIKI + "/retry", Map.of("knowledge_ids", List.of(document)), id);
+    }
+
+    JsonNode reparse(String id, String document) {
+        return post(DOCUMENTS + "/{document}/reparse", Map.of(), id, document);
+    }
+
+    JsonNode get(String path, Object... args) {
+        return call(() -> client.get().uri(path, args).retrieve().requiredBody(JsonNode.class));
+    }
+
+    JsonNode post(String path, Object body, Object... args) {
+        return call(() -> client.post().uri(path, args).contentType(MediaType.APPLICATION_JSON)
+                .body(body).retrieve().requiredBody(JsonNode.class));
+    }
+
+    JsonNode chatGet(String user, String path, Object... args) {
+        return call(() -> client.get().uri(path, args).header("X-External-User-ID", user)
+                .retrieve().requiredBody(JsonNode.class)).path("data");
+    }
+
+    JsonNode chatPost(String user, String path, Object body, Object... args) {
+        return call(() -> client.post().uri(path, args).header("X-External-User-ID", user)
+                .contentType(MediaType.APPLICATION_JSON).body(body).retrieve().requiredBody(JsonNode.class)).path("data");
+    }
+
+    void streamChat(String user, String session, Map<String, Object> body, RestClient.RequestHeadersSpec.ExchangeFunction<Void> reader) {
+        call(() -> client.post().uri("/api/v1/agent-chat/{id}?resource_urls=handle", session)
+                .header("X-External-User-ID", user).contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.TEXT_EVENT_STREAM).body(body).exchange(reader));
+    }
+
+    private String defaultModelId(String type) {
         JsonNode result = call(() -> client.get().uri("/api/v1/models").retrieve()
                 .onStatus(status -> status == HttpStatus.FORBIDDEN, (request, response) -> {
                     throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -73,7 +146,7 @@ class WeKnoraClient {
                 }).requiredBody(JsonNode.class));
         String firstActive = "";
         for (JsonNode model : result.path("data")) {
-            if (!"Embedding".equals(model.path("type").asString("")) || !"active".equals(model.path("status").asString(""))) {
+            if (!type.equals(model.path("type").asString("")) || !"active".equals(model.path("status").asString(""))) {
                 continue;
             }
             String id = model.path("id").asString("");
@@ -84,7 +157,7 @@ class WeKnoraClient {
         }
         if (firstActive.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Add an active Embedding model in the WeKnora workspace.");
+                    "Add an active " + type + " model in the WeKnora workspace.");
         }
         return firstActive;
     }

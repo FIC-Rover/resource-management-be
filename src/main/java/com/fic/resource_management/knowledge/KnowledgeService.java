@@ -37,14 +37,10 @@ class KnowledgeService {
         return BASE_NAME + suffix;
     }
 
-    private static String knowledgeBaseId(String subject) {
-        try {
-            // This prefix is part of the stored ID. Keep it stable across deployments.
-            String name = "comhub:personal-knowledge:" + UUID.fromString(subject);
-            return UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)).toString();
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid user identity.");
-        }
+    static UUID knowledgeBaseId(UUID ownerId) {
+        // This prefix is part of the stored ID. Keep it stable across deployments.
+        String name = "comhub:personal-knowledge:" + ownerId;
+        return UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
     }
 
     private static Document document(JsonNode file) {
@@ -53,27 +49,28 @@ class KnowledgeService {
                 file.path("parse_status").asString(""), file.path("created_at").asString(""));
     }
 
-    Page list(String subject, int page) {
-        String id = knowledgeBaseId(subject);
+    Page list(KnowledgeWorkspaceService.Scope scope, int page) {
+        String id = scope.baseId();
         JsonNode base = client.findBase(id);
-        if (base == null) return new Page(null, List.of(), 0, false, false);
+        if (base == null) return new Page(scope.workspaceName(), List.of(), 0, false, false);
         JsonNode result;
         try {
             result = client.list(id, page);
         } catch (ResponseStatusException exception) {
-            if (exception.getStatusCode() == HttpStatus.NOT_FOUND) return new Page(null, List.of(), 0, false, false);
+            if (exception.getStatusCode() == HttpStatus.NOT_FOUND) return new Page(scope.workspaceName(), List.of(), 0, false, false);
             throw exception;
         }
         int pageSize = result.path("page_size").asInt(20);
         var files = new ArrayList<Document>();
         result.path("data").forEach(file -> files.add(document(file)));
         long total = result.path("total").asLong(0);
-        String name = base.path("name").asString("");
-        return new Page(name, files, total, (long) page * pageSize < total, BASE_NAME.equals(name));
+        String name = scope.workspaceName() == null ? base.path("name").asString("") : scope.workspaceName();
+        return new Page(name, files, total, (long) page * pageSize < total,
+                scope.workspaceName() == null && BASE_NAME.equals(name));
     }
 
-    Document upload(Jwt jwt, MultipartFile file) {
-        String id = knowledgeBaseId(jwt.getSubject());
+    Document upload(Jwt jwt, KnowledgeWorkspaceService.Scope scope, MultipartFile file) {
+        String id = scope.baseId();
         String originalName = file.getOriginalFilename();
         String filename = originalName == null ? "" : StringUtils.getFilename(originalName.replace('\\', '/'));
         if (file.isEmpty() || !StringUtils.hasText(filename) || filename.chars().anyMatch(Character::isISOControl)) {
@@ -82,22 +79,30 @@ class KnowledgeService {
         JsonNode base = client.findBase(id);
         if (base == null) {
             try {
-                client.create(id, knowledgeBaseName(jwt, id));
+                String name = scope.workspaceName() == null ? knowledgeBaseName(jwt, id)
+                        : scope.workspaceName() + " · " + id.substring(0, 8);
+                client.create(id, name);
             } catch (ResponseStatusException exception) {
                 // A concurrent request or a timed-out create may have already created this ID.
                 var status = exception.getStatusCode();
-                if ((status != HttpStatus.CONFLICT && status != HttpStatus.BAD_GATEWAY) || client.findBase(id) == null) {
+                if (status != HttpStatus.CONFLICT && status != HttpStatus.BAD_GATEWAY) throw exception;
+                base = client.findBase(id);
+                if (base == null) {
                     throw exception;
                 }
             }
-        } else {
+        } else if (scope.workspaceName() == null) {
             syncName(jwt, id, base);
+        }
+        if (base != null && !KnowledgeWikiService.autoGenerates(base)) {
+            client.enableWiki(id, base);
         }
         return document(client.upload(id, file, filename).path("data"));
     }
 
-    Name syncName(Jwt jwt) {
-        String id = knowledgeBaseId(jwt.getSubject());
+    Name syncName(Jwt jwt, KnowledgeWorkspaceService.Scope scope) {
+        if (scope.workspaceName() != null) return new Name(scope.workspaceName());
+        String id = scope.baseId();
         JsonNode base = client.findBase(id);
         return new Name(base == null ? null : syncName(jwt, id, base));
     }

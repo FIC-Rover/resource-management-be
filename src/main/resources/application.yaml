@@ -50,3 +50,5 @@ app:
   weknora:
     url: ${WEKNORA_URL}
     api-key: ${WEKNORA_API_KEY}
+    wiki-model-id: ${WEKNORA_WIKI_MODEL_ID}
+    wiki-agent-id: ${WEKNORA_WIKI_AGENT_ID}
